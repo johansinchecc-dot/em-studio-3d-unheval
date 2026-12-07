@@ -489,14 +489,23 @@ st.markdown("""
    
 
 <style>
-        /* Ocultar el boton Deploy y menu superior de Streamlit */
-    .stAppDeployButton, [data-testid="stToolbar"] {
+        /* Ocultar SOLO el boton Deploy, dejando visible la flecha de la barra lateral */
+    .stAppDeployButton {
         visibility: hidden !important;
         display: none !important;
     }
     header[data-testid="stHeader"] {
         background: transparent !important;
     }
+    [data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] {
+        visibility: visible !important;
+        display: flex !important;
+        background-color: #1e293b !important;
+        border: 1px solid #38bdf8 !important;
+        border-radius: 8px !important;
+        color: #38bdf8 !important;
+    }
+
         .block-container {
         padding-top: 2rem !important;
     }
