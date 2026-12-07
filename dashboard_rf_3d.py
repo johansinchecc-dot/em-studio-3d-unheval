@@ -128,18 +128,7 @@ if "iniciado" not in st.session_state:
     st.session_state.iniciado = False
 if not st.session_state.iniciado:
     st.markdown("""
-        /* Adaptacion responsive para celulares */
-        @media (max-width: 768px) {
-            div.stButton {
-                width: 88vw !important;
-                bottom: 24px !important;
-            }
-            div.stButton > button {
-                font-size: 13px !important;
-                padding: 12px 18px !important;
-                letter-spacing: 1px !important;
-            }
-        }
+        
 
     <style>
         header[data-testid="stHeader"], section[data-testid="stSidebar"], footer {
@@ -191,6 +180,18 @@ if not st.session_state.iniciado:
             transform: scale(1.05) !important;
             box-shadow: 0 0 50px rgba(52, 211, 153, 1) !important;
         }
+        /* Adaptacion responsive para celulares */
+        @media (max-width: 768px) {
+            div.stButton {
+                width: 88vw !important;
+                bottom: 24px !important;
+            }
+            div.stButton > button {
+                font-size: 13px !important;
+                padding: 12px 18px !important;
+                letter-spacing: 1px !important;
+            }
+        }
     </style>
     """, unsafe_allow_html=True)
 
@@ -198,17 +199,7 @@ if not st.session_state.iniciado:
     <!DOCTYPE html>
     <html>
     <head>
-        @media (max-width: 768px) {
-            .overlay { padding: 2vh 5vw 14vh 5vw; }
-            .univ { font-size: 12px; letter-spacing: 2px; }
-            .facultad { font-size: 11px; margin-bottom: 1.5vh; }
-            .badge-curso { font-size: 10px; padding: 5px 14px; letter-spacing: 1px; margin-bottom: 2vh; }
-            .titulo-proyecto { font-size: 17px; line-height: 1.35; max-width: 92vw; margin-bottom: 2vh; }
-            .autor-box { font-size: 12px; }
-            .autor-nombre { font-size: 15px; letter-spacing: 1.2px; }
-            .legend-em { font-size: 10px; gap: 10px; padding: 6px 12px; margin-top: 1.8vh; }
-        }
-
+       
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
         body { background: #020617; overflow: hidden; width: 100vw; height: 100vh; }
@@ -245,6 +236,16 @@ if not st.session_state.iniciado:
         @keyframes glowPulse {
             0%, 100% { text-shadow: 0 3px 16px #020617, 0 0 22px rgba(52, 211, 153, 0.7); }
             50% { text-shadow: 0 3px 16px #020617, 0 0 38px rgba(56, 189, 248, 1); }
+        }
+        @media (max-width: 768px) {
+            .overlay { padding: 2vh 5vw 14vh 5vw; }
+            .univ { font-size: 12px; letter-spacing: 2px; }
+            .facultad { font-size: 11px; margin-bottom: 1.5vh; }
+            .badge-curso { font-size: 10px; padding: 5px 14px; letter-spacing: 1px; margin-bottom: 2vh; }
+            .titulo-proyecto { font-size: 17px; line-height: 1.35; max-width: 92vw; margin-bottom: 2vh; }
+            .autor-box { font-size: 12px; }
+            .autor-nombre { font-size: 15px; letter-spacing: 1.2px; }
+            .legend-em { font-size: 10px; gap: 10px; padding: 6px 12px; margin-top: 1.8vh; }
         }
 
         .univ {
@@ -485,7 +486,21 @@ if not st.session_state.iniciado:
 # ESTILOS VISUALES DARK PRO PARA TODO EL DASHBOARD (SIN CORTES NI CONTRASTE ROTO)
 # ==============================================================================
 st.markdown("""
-    /* Adaptacion responsive del Dashboard y Tablas en celulares */
+   
+
+<style>
+        /* Ocultar el boton Deploy y menu superior de Streamlit */
+    .stAppDeployButton, [data-testid="stToolbar"] {
+        visibility: hidden !important;
+        display: none !important;
+    }
+    header[data-testid="stHeader"] {
+        background: transparent !important;
+    }
+        .block-container {
+        padding-top: 2rem !important;
+    }
+        /* Adaptacion responsive del Dashboard y Tablas en celulares */
     @media (max-width: 768px) {
         .block-container {
             padding-left: 0.8rem !important;
@@ -511,19 +526,6 @@ st.markdown("""
             white-space: nowrap;
             font-size: 13px;
         }
-    }
-
-<style>
-        /* Ocultar el boton Deploy y menu superior de Streamlit */
-    .stAppDeployButton, [data-testid="stToolbar"] {
-        visibility: hidden !important;
-        display: none !important;
-    }
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-    }
-        .block-container {
-        padding-top: 2rem !important;
     }
 
         /* Animacion de pulso vivo y hover en tarjetas KPI */
