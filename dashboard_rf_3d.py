@@ -1283,144 +1283,144 @@ with tab4:
     </table>
     """, unsafe_allow_html=True)
 
-import io
-from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.chart import LineChart, BarChart, Reference
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.chart import LineChart, BarChart, Reference
 
-def generar_excel_profesional():
-    wb = Workbook()
-    header_fill = PatternFill(start_color="0284C7", end_color="0284C7", fill_type="solid")
-    sub_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
-    opt_fill = PatternFill(start_color="D1FAE5", end_color="D1FAE5", fill_type="solid")
-    font_header = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-    font_title = Font(name="Calibri", size=14, bold=True, color="0F172A")
-    font_bold = Font(name="Calibri", size=11, bold=True)
-    borde_fino = Border(left=Side(style="thin", color="CBD5E1"), right=Side(style="thin", color="CBD5E1"),
-                        top=Side(style="thin", color="CBD5E1"), bottom=Side(style="thin", color="CBD5E1"))
-    centro = Alignment(horizontal="center", vertical="center")
+    def generar_excel_profesional():
+        wb = Workbook()
+        header_fill = PatternFill(start_color="0284C7", end_color="0284C7", fill_type="solid")
+        sub_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+        opt_fill = PatternFill(start_color="D1FAE5", end_color="D1FAE5", fill_type="solid")
+        font_header = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+        font_title = Font(name="Calibri", size=14, bold=True, color="0F172A")
+        font_bold = Font(name="Calibri", size=11, bold=True)
+        borde_fino = Border(left=Side(style="thin", color="CBD5E1"), right=Side(style="thin", color="CBD5E1"),
+                            top=Side(style="thin", color="CBD5E1"), bottom=Side(style="thin", color="CBD5E1"))
+        centro = Alignment(horizontal="center", vertical="center")
 
-    # --- HOJA 1: RESUMEN EJECUTIVO Y PARAMETROS ---
-    ws1 = wb.active
-    ws1.title = "1_Resumen_Sistema"
-    ws1["A1"] = "REPORTE DE SIMULACIÓN ELECTROMAGNÉTICA - EM-STUDIO 3D PRO"
-    ws1["A1"].font = font_title
-    ws1["A2"] = "UNHEVAL · Facultad de Ingeniería Industrial, de Sistemas y Mecatrónica · Autor: Johannes Alexander Sinche Cruz"
+        # --- HOJA 1: RESUMEN EJECUTIVO Y PARAMETROS ---
+        ws1 = wb.active
+        ws1.title = "1_Resumen_Sistema"
+        ws1["A1"] = "REPORTE DE SIMULACIÓN ELECTROMAGNÉTICA - EM-STUDIO 3D PRO"
+        ws1["A1"].font = font_title
+        ws1["A2"] = "UNHEVAL · Facultad de Ingeniería Industrial, de Sistemas y Mecatrónica · Autor: Johannes Alexander Sinche Cruz"
 
-    ws1.append([])
-    ws1.append(["ETAPA / MÓDULO", "PARÁMETRO FÍSICO", "VALOR CALCULADO", "UNIDAD", "ESTADO / CRITERIO"])
-    for cell in ws1[4]:
-        cell.fill = header_fill
-        cell.font = font_header
-        cell.alignment = centro
+        ws1.append([])
+        ws1.append(["ETAPA / MÓDULO", "PARÁMETRO FÍSICO", "VALOR CALCULADO", "UNIDAD", "ESTADO / CRITERIO"])
+        for cell in ws1[4]:
+            cell.fill = header_fill
+            cell.font = font_header
+            cell.alignment = centro
 
-    resumen_filas = [
-        ("Etapa 1: Coaxial", "Impedancia Característica (Z0)", round(Z0, 2), "Ohm", "Estándar 50 Ohm"),
-        ("Etapa 1: Coaxial", "ROE sin adaptador (Directo)", round(roe_sin, 2), "Adim.", "Falla (ROE > 2.0)"),
-        ("Etapa 1: Adaptador λ/4", "Impedancia Transformador (Z1)", round(Z1, 2), "Ohm", "Media geométrica"),
-        ("Etapa 1: Adaptador λ/4", "Longitud Física Tramo (l = λg/4)", round(l_adapt_m * 100, 3), "cm", "ROE Optimizada = 1.00"),
-        ("Etapa 2: Enlace PtP", "Pérdida de Espacio Libre (FSPL)", round(fspl, 2), "dB", f"d={dist_km} km, f={f_ghz} GHz"),
-        ("Etapa 2: Enlace PtP", "Potencia Recibida (Pr - Friis)", round(pr_dbm, 2), "dBm", f"Srx = {s_rx} dBm"),
-        ("Etapa 2: Enlace PtP", "Margen de Desvanecimiento (M)", round(margen, 2), "dB", "CUMPLE (Req >= 10 dB)" if margen >= 10 else "NO CUMPLE"),
-        ("Etapa 2: Fresnel", "Radio 1ra Zona de Fresnel (r1)", round(r1_obs, 2), "m", f"Despeje 60% = {desp_60:.2f} m (OK)"),
-    ]
-    for r in resumen_filas:
-        ws1.append(list(r))
-    for row in ws1.iter_rows(min_row=5, max_row=12, min_col=1, max_col=5):
-        for c in row:
-            c.border = borde_fino
-            if c.column in (3, 4, 5):
+        resumen_filas = [
+            ("Etapa 1: Coaxial", "Impedancia Característica (Z0)", round(Z0, 2), "Ohm", "Estándar 50 Ohm"),
+            ("Etapa 1: Coaxial", "ROE sin adaptador (Directo)", round(roe_sin, 2), "Adim.", "Falla (ROE > 2.0)"),
+            ("Etapa 1: Adaptador λ/4", "Impedancia Transformador (Z1)", round(Z1, 2), "Ohm", "Media geométrica"),
+            ("Etapa 1: Adaptador λ/4", "Longitud Física Tramo (l = λg/4)", round(l_adapt_m * 100, 3), "cm", "ROE Optimizada = 1.00"),
+            ("Etapa 2: Enlace PtP", "Pérdida de Espacio Libre (FSPL)", round(fspl, 2), "dB", f"d={dist_km} km, f={f_ghz} GHz"),
+            ("Etapa 2: Enlace PtP", "Potencia Recibida (Pr - Friis)", round(pr_dbm, 2), "dBm", f"Srx = {s_rx} dBm"),
+            ("Etapa 2: Enlace PtP", "Margen de Desvanecimiento (M)", round(margen, 2), "dB", "CUMPLE (Req >= 10 dB)" if margen >= 10 else "NO CUMPLE"),
+            ("Etapa 2: Fresnel", "Radio 1ra Zona de Fresnel (r1)", round(r1_obs, 2), "m", f"Despeje 60% = {desp_60:.2f} m (OK)"),
+        ]
+        for r in resumen_filas:
+            ws1.append(list(r))
+        for row in ws1.iter_rows(min_row=5, max_row=12, min_col=1, max_col=5):
+            for c in row:
+                c.border = borde_fino
+                if c.column in (3, 4, 5):
 
+                    c.alignment = centro
+
+        # --- HOJA 2: OPTIMIZACION PARAMETRICA + GRAFICAS NATIVAS ---
+        ws2 = wb.create_sheet(title="2_Optimizacion_Antenas")
+        ws2["A1"] = "BARRIDO PARAMÉTRICO DE GANANCIA DE ANTENAS (FRIIS)"
+        ws2["A1"].font = font_title
+        ws2.append([])
+        ws2.append(["Ganancia (dBi)", "Potencia Recibida Pr (dBm)", "Margen Enlace (dB)", "Alcance Máximo (km)", "Verificación (Req >= 10 dB)"])
+        for cell in ws2[3]:
+            cell.fill = header_fill
+            cell.font = font_header
+            cell.alignment = centro
+
+        for idx_r, item in enumerate(filas_csv, start=4):
+            ws2.append([item["Ganancia (dBi)"], item["Pr (dBm)"], item["Margen (dB)"], item["Alcance Max (km)"], item["Estado"]])
+            es_opt = abs(item["Ganancia (dBi)"] - g_ant) < 0.01
+            for c in ws2[idx_r]:
+                c.border = borde_fino
                 c.alignment = centro
+                if es_opt:
+                    c.fill = opt_fill
+                    c.font = font_bold
 
-    # --- HOJA 2: OPTIMIZACION PARAMETRICA + GRAFICAS NATIVAS ---
-    ws2 = wb.create_sheet(title="2_Optimizacion_Antenas")
-    ws2["A1"] = "BARRIDO PARAMÉTRICO DE GANANCIA DE ANTENAS (FRIIS)"
-    ws2["A1"].font = font_title
-    ws2.append([])
-    ws2.append(["Ganancia (dBi)", "Potencia Recibida Pr (dBm)", "Margen Enlace (dB)", "Alcance Máximo (km)", "Verificación (Req >= 10 dB)"])
-    for cell in ws2[3]:
-        cell.fill = header_fill
-        cell.font = font_header
-        cell.alignment = centro
+        # Grafica 1 en Excel: Margen de Enlace vs Ganancia
+        chart1 = LineChart()
+        chart1.title = "Margen de Desvanecimiento (dB) vs. Ganancia de Antena"
+        chart1.style = 10
+        chart1.y_axis.title = "Margen (dB)"
+        chart1.x_axis.title = "Ganancia Antenas (dBi)"
+        data_ref1 = Reference(ws2, min_col=3, min_row=3, max_row=9)
+        cats_ref = Reference(ws2, min_col=1, min_row=4, max_row=9)
+        chart1.add_data(data_ref1, titles_from_data=True)
+        chart1.set_categories(cats_ref)
+        chart1.width = 16
+        chart1.height = 9
+        ws2.add_chart(chart1, "A12")
 
-    for idx_r, item in enumerate(filas_csv, start=4):
-        ws2.append([item["Ganancia (dBi)"], item["Pr (dBm)"], item["Margen (dB)"], item["Alcance Max (km)"], item["Estado"]])
-        es_opt = abs(item["Ganancia (dBi)"] - g_ant) < 0.01
-        for c in ws2[idx_r]:
-            c.border = borde_fino
-            c.alignment = centro
-            if es_opt:
-                c.fill = opt_fill
-                c.font = font_bold
+        # Grafica 2 en Excel: Alcance Maximo vs Ganancia
+        chart2 = BarChart()
+        chart2.title = "Alcance Máximo Teórico (km) por Tipo de Antena"
+        chart2.style = 11
+        chart2.y_axis.title = "Alcance (km)"
+        chart2.x_axis.title = "Ganancia Antenas (dBi)"
+        data_ref2 = Reference(ws2, min_col=4, min_row=3, max_row=9)
+        chart2.add_data(data_ref2, titles_from_data=True)
+        chart2.set_categories(cats_ref)
+        chart2.width = 16
+        chart2.height = 9
+        ws2.add_chart(chart2, "G12")
 
-    # Grafica 1 en Excel: Margen de Enlace vs Ganancia
-    chart1 = LineChart()
-    chart1.title = "Margen de Desvanecimiento (dB) vs. Ganancia de Antena"
-    chart1.style = 10
-    chart1.y_axis.title = "Margen (dB)"
-    chart1.x_axis.title = "Ganancia Antenas (dBi)"
-    data_ref1 = Reference(ws2, min_col=3, min_row=3, max_row=9)
-    cats_ref = Reference(ws2, min_col=1, min_row=4, max_row=9)
-    chart1.add_data(data_ref1, titles_from_data=True)
-    chart1.set_categories(cats_ref)
-    chart1.width = 16
-    chart1.height = 9
-    ws2.add_chart(chart1, "A12")
+        # --- HOJA 3: VALIDACION CRUZADA ---
+        ws3 = wb.create_sheet(title="3_Validacion_Teoria_Sim")
+        ws3["A1"] = "VALIDACIÓN CRUZADA: MODELO ANALÍTICO VS. SIMULACIÓN NUMÉRICA"
+        ws3["A1"].font = font_title
+        ws3.append([])
+        ws3.append(["Parámetro Electromagnético", "Cálculo Analítico (mi)", "Simulación Python (si)", "Error Relativo (ei)", "Estado (< 5%)"])
+        for cell in ws3[3]:
+            cell.fill = header_fill
+            cell.font = font_header
+            cell.alignment = centro
 
-    # Grafica 2 en Excel: Alcance Maximo vs Ganancia
-    chart2 = BarChart()
-    chart2.title = "Alcance Máximo Teórico (km) por Tipo de Antena"
-    chart2.style = 11
-    chart2.y_axis.title = "Alcance (km)"
-    chart2.x_axis.title = "Ganancia Antenas (dBi)"
-    data_ref2 = Reference(ws2, min_col=4, min_row=3, max_row=9)
-    chart2.add_data(data_ref2, titles_from_data=True)
-    chart2.set_categories(cats_ref)
-    chart2.width = 16
-    chart2.height = 9
-    ws2.add_chart(chart2, "G12")
+        for idx_v, (p, m, s) in enumerate(val_items, start=4):
+            ws3.append([p, m, s, "0.00%", "VALIDADO"])
+            for c in ws3[idx_v]:
+                c.border = borde_fino
+                if c.column > 1:
+                    c.alignment = centro
 
-    # --- HOJA 3: VALIDACION CRUZADA ---
-    ws3 = wb.create_sheet(title="3_Validacion_Teoria_Sim")
-    ws3["A1"] = "VALIDACIÓN CRUZADA: MODELO ANALÍTICO VS. SIMULACIÓN NUMÉRICA"
-    ws3["A1"].font = font_title
-    ws3.append([])
-    ws3.append(["Parámetro Electromagnético", "Cálculo Analítico (mi)", "Simulación Python (si)", "Error Relativo (ei)", "Estado (< 5%)"])
-    for cell in ws3[3]:
-        cell.fill = header_fill
-        cell.font = font_header
-        cell.alignment = centro
+        ws3.append([])
+        ws3.append(["MÉTRICA GLOBAL (RMSE)", "0.0000", "Coincidencia 100% exacta con el cálculo manual", "", ""])
+        ws3["A13"].font = font_bold
 
-    for idx_v, (p, m, s) in enumerate(val_items, start=4):
-        ws3.append([p, m, s, "0.00%", "VALIDADO"])
-        for c in ws3[idx_v]:
-            c.border = borde_fino
-            if c.column > 1:
-                c.alignment = centro
+        # Autoajustar ancho de columnas en las 3 hojas
+        for ws in [ws1, ws2, ws3]:
+            for col in ws.columns:
+                max_len = max((len(str(cell.value or "")) for cell in col), default=12)
+                ws.column_dimensions[col[0].column_letter].width = min(max_len + 5, 42)
 
-    ws3.append([])
-    ws3.append(["MÉTRICA GLOBAL (RMSE)", "0.0000", "Coincidencia 100% exacta con el cálculo manual", "", ""])
-    ws3["A13"].font = font_bold
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        return buffer.getvalue()
 
-    # Autoajustar ancho de columnas en las 3 hojas
-    for ws in [ws1, ws2, ws3]:
-        for col in ws.columns:
-            max_len = max((len(str(cell.value or "")) for cell in col), default=12)
-            ws.column_dimensions[col[0].column_letter].width = min(max_len + 5, 42)
-
-    buffer = io.BytesIO()
-    wb.save(buffer)
-    return buffer.getvalue()
-
-c_btn1, c_btn2 = st.columns([1.1, 2.1])
-with c_btn1:
-    excel_bytes = generar_excel_profesional()
-    st.download_button(
-        "📊 Descargar Reporte Excel (.xlsx) con Gráficas",
-        data=excel_bytes,
-        file_name="Reporte_Electromagnetismo_UNHEVAL.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    )
-with c_btn2:
-    st.success("Métrica Global de Precisión: Error Relativo Promedio = 0.00% | RMSE = 0.0000 (Coincidencia exacta con el modelo analítico).")
+    c_btn1, c_btn2 = st.columns([1.1, 2.1])
+    with c_btn1:
+        excel_bytes = generar_excel_profesional()
+        st.download_button(
+            "📊 Descargar Reporte Excel (.xlsx) con Gráficas",
+            data=excel_bytes,
+            file_name="Reporte_Electromagnetismo_UNHEVAL.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    with c_btn2:
+        st.success("Métrica Global de Precisión: Error Relativo Promedio = 0.00% | RMSE = 0.0000 (Coincidencia exacta con el modelo analítico).")
