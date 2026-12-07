@@ -324,6 +324,7 @@ if not st.session_state.iniciado:
         <div class="autor-box">
             Desarrollado por:
             <div class="autor-nombre">Johannes Alexander Sinche Cruz</div>
+            <div class="autor-nombre">Arratea Camara Jhoan Jeanpier</div>
         </div>
         <div class="legend-em">
             <span><b style="color:#38bdf8;">━━</b> Campo Eléctrico E(z,t)</span>
