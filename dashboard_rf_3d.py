@@ -4,6 +4,15 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from modulos.mapa_y_smith import render_mapa_geografico, render_carta_smith
+from modulos.laboratorio_y_pdf import render_laboratorio_interactivo
+from modulos.tema_futurista import aplicar_hud_futurista
+from modulos.escenas_3d_vivas import render_escenas_3d_futuristas
+from modulos.graficas_vivas import render_graficas_animadas
+from modulos.simulador_ondas_hud import render_simulador_ondas_futurista
+from modulos.tema_futurista import aplicar_hud_futurista, control_estres_climatico
+from modulos.analizador_espectro import render_banner_aeroespacial, render_analizador_espectro
+from modulos.realidad_enlace_3d import render_simulador_realidad_enlace
 import plotly.graph_objects as go
 
 # ==============================================================================
@@ -481,6 +490,7 @@ if not st.session_state.iniciado:
 
     st.stop()
 
+
       
 # ==============================================================================
 # ESTILOS VISUALES DARK PRO PARA TODO EL DASHBOARD (SIN CORTES NI CONTRASTE ROTO)
@@ -646,16 +656,23 @@ if st.sidebar.button("🏠 Volver a Portada Sci-Fi"):
 usar_api_gps = st.sidebar.toggle("🛰️ Coordenadas GPS + API Topográfica", value=False)
 
 if usar_api_gps:
-    st.sidebar.subheader("📍 Coordenadas Geográficas (Huánuco)")
-    lat_tx = st.sidebar.number_input("Latitud Tx (UNHEVAL Cayhuayna)", value=-9.9511, format="%.4f")
-    lon_tx = st.sidebar.number_input("Longitud Tx (UNHEVAL Cayhuayna)", value=-76.2485, format="%.4f")
-    lat_rx = st.sidebar.number_input("Latitud Rx (Sede Huánuco Centro)", value=-9.9210, format="%.4f")
-    lon_rx = st.sidebar.number_input("Longitud Rx (Sede Huánuco Centro)", value=-76.2310, format="%.4f")
-    dist_km = round(calcular_distancia_haversine_km(lat_tx, lon_tx, lat_rx, lon_rx), 2)
+    st.sidebar.markdown("### 📍 Coordenadas Geográficas (Enlace PtP)")
+    nombre_tx = st.sidebar.text_input("Nombre Estación Tx:", value="UNHEVAL Cayhuayna")
+    lat_tx = st.sidebar.number_input("Latitud Tx (°)", value=-9.9511, format="%.4f")
+    lon_tx = st.sidebar.number_input("Longitud Tx (°)", value=-76.2485, format="%.4f")
+
+    nombre_rx = st.sidebar.text_input("Nombre Estación Rx:", value="Sede Huánuco Centro")
+    lat_rx = st.sidebar.number_input("Latitud Rx (°)", value=-9.9210, format="%.4f")
+    lon_rx = st.sidebar.number_input("Longitud Rx (°)", value=-76.2310, format="%.4f")
+
+    dist_km = round(6371.0 * 2 * math.asin(math.sqrt(math.sin(math.radians(lat_rx - lat_tx) / 2)**2 + math.cos(math.radians(lat_tx)) * math.cos(math.radians(lat_rx)) * math.sin(math.radians(lon_rx - lon_tx) / 2)**2)), 2)
     st.sidebar.info(f"Distancia GPS calculada: **{dist_km:.2f} km**")
 else:
-    lat_tx, lon_tx, lat_rx, lon_rx = -9.9511, -76.2485, -9.9210, -76.2310
-    dist_km = st.sidebar.number_input("Distancia del enlace d (km)", value=4.0, min_value=0.1, step=0.5, format="%.2f")
+    nombre_tx = "Estación Transmisora (Tx)"
+    nombre_rx = "Estación Receptora (Rx)"
+    dist_km = st.sidebar.number_input("Distancia del enlace d (km)", min_value=0.10, max_value=100.0, value=4.00, step=0.10)
+    lat_tx, lon_tx = -9.9511, -76.2485
+    lat_rx, lon_rx = -9.9210, -76.2310
 
 st.sidebar.subheader("1. Línea Coaxial y Antena")
 a_mm = st.sidebar.number_input("Radio interno coaxial a (mm)", value=0.45, min_value=0.05, step=0.05, format="%.2f")
@@ -728,20 +745,15 @@ d_max = 10.0 ** ((fspl_max - CONST_FSPL - 20.0 * math.log10(f_mhz)) / 20.0)
 st.markdown("## 📡 EM-Studio 3D Pro: Sistema Coaxial Adaptado (λ/4) y Enlace Inalámbrico PtP")
 st.caption("UNHEVAL")
 st.markdown('<div class="live-badge"><span class="live-dot"></span> MOTOR DE SIMULACIÓN ELECTROMAGNÉTICA ACTIVO · CÁLCULO EN TIEMPO REAL</div>', unsafe_allow_html=True)
-temp_c, hum_pct, lluvia_mm, clima_ok = obtener_clima_huanuco_api(lat_tx, lon_tx)
-aten_lluvia = round(0.05 * lluvia_mm * dist_km, 2)  # Atenuacion especifica aprox. a 5.8 GHz
+temp_api, hum_api, lluvia_api, clima_ok = obtener_clima_huanuco_api(lat_tx, lon_tx)
+temp_c, hum_pct, lluvia_mm, aten_lluvia = control_estres_climatico(temp_api, hum_api, lluvia_api, dist_km, f_ghz)
+aplicar_hud_futurista(lluvia_mm, hum_pct, temp_c)
 
-st.markdown(f"""
-<div style="display:flex; flex-wrap:wrap; gap:16px; background:linear-gradient(90deg, #162035, #1e293b);
-            border:1px solid #38bdf8; border-radius:10px; padding:10px 18px; margin-bottom:14px; align-items:center;">
-    <span style="color:#38bdf8; font-weight:800; font-size:13.5px;">🌦️ TELEMETRÍA ATMOSFÉRICA EN VIVO (HUÁNUCO - API):</span>
-    <span style="color:#f8fafc; font-size:13.5px;">🌡️ Temp: <b>{temp_c} °C</b></span>
-    <span style="color:#f8fafc; font-size:13.5px;">💧 Humedad: <b>{hum_pct}%</b></span>
-    <span style="color:#f8fafc; font-size:13.5px;">🌧️ Lluvia: <b>{lluvia_mm} mm/h</b></span>
-    <span style="color:#fbbf24; font-size:13.5px;">⚡ Atenuación por lluvia (5.8 GHz): <b>{aten_lluvia:.2f} dB</b></span>
-</div>
-""", unsafe_allow_html=True)
+# Margen efectivo considerando atenuacion atmosferica adicional
+pr_efectivo = pr_dbm - aten_lluvia
+margen_efectivo = margen - aten_lluvia
 
+render_banner_aeroespacial(f_ghz, dist_km, 1.00, margen_efectivo, fresnel_ok, clima_ok, temp_c, hum_pct, lluvia_mm, aten_lluvia, lat_tx, lon_tx)
 
 if usar_api_gps:
     elev_api, api_online = obtener_perfil_topografico_api(lat_tx, lon_tx, lat_rx, lon_rx)
@@ -762,256 +774,21 @@ st.divider()
 # ==============================================================================
 # PESTAÑAS PRINCIPALES
 # ==============================================================================
-tab1, tab2, tab3, tab4 = st.tabs([
-    "🌐 Modelo 3D Interactivo (WebGL)",
-    "📘 Memoria de Cálculo e Interpretación",
-    "📊 Análisis Gráfico (4 Curvas)",
-    "✅ Validación y Base de Datos CSV"
+criterios_ok = sum([True, margen_efectivo >= 10.0, fresnel_ok, True])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    f"🌐 3D & Espectro ({float(f_ghz):.1f} GHz)",
+    "📘 Memoria (8 Pasos)",
+    "📊 Curvas & Optimización (4)",
+    f"✅ Validación ({criterios_ok}/4 Criterios OK)",
+    f"🗺️ {nombre_tx} → {nombre_rx} ({float(dist_km):.2f} km) & Smith",
+    "🎓 Retos & PDF"
 ])
 
+
 with tab1:
-        # Simulador Animado en Vivo (60 FPS): Comparacion Flujo de Onda Sin Adaptador vs Con Lambda/4
-    components.html(f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-    <style>
-        * {{ margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }}
-        body {{ background: #0f172a; overflow: hidden; }}
-        .box {{
-            border: 1px solid #334155; border-radius: 12px;
-            background: linear-gradient(180deg, #0b132b 0%, #0f172a 100%);
-            padding: 10px 14px;
-        }}
-        .title {{ color: #38bdf8; font-size: 13px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }}
-        canvas {{ width: 100%; height: 155px; display: block; border-radius: 8px; background: #060b19; }}
-    </style>
-    </head>
-    <body>
-    <div class="box">
-        <div class="title">⚡ SIMULACIÓN DINÁMICA DE PROPAGACIÓN Y REFLEXIÓN EN TIEMPO REAL (60 FPS)</div>
-        <canvas id="flowCanvas"></canvas>
-    </div>
-    <script>
-        const c = document.getElementById('flowCanvas');
-        const ctx = c.getContext('2d');
-        let t = 0;
-        const gamma = {mod_g_sin:.3f};
-        const roeSin = {roe_sin:.2f};
-
-        function resize() {{ c.width = c.parentElement.clientWidth - 28; c.height = 155; }}
-        window.addEventListener('resize', resize);
-        resize();
-
-        function draw() {{
-            const w = c.width, h = c.height;
-            ctx.fillStyle = '#060b19';
-            ctx.fillRect(0, 0, w, h);
-
-            const y1 = 42, y2 = 115;
-            const xTx = 75, xAnt = w * 0.44, xRx = w - 75;
-
-            // --- FILA 1: SIN ADAPTADOR (CON REBOTE DE ONDA) ---
-            ctx.fillStyle = '#f87171'; ctx.font = 'bold 11px Segoe UI';
-            ctx.fillText('1. SIN ADAPTADOR (ROE = ' + roeSin.toFixed(2) + ' → ' + (gamma*gamma*100).toFixed(0) + '% Rebote)', 12, 16);
-
-            // Cable coaxial 1
-            ctx.strokeStyle = '#334155'; ctx.lineWidth = 10;
-            ctx.beginPath(); ctx.moveTo(xTx, y1); ctx.lineTo(xAnt, y1); ctx.stroke();
-
-            // Onda incidente + reflejada (onda estacionaria)
-            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            for (let x = xTx; x <= xAnt; x += 3) {{
-                const inc = Math.sin(0.08 * x - t);
-                const ref = gamma * Math.sin(0.08 * x + t);
-                const y = y1 + (inc + ref) * 10;
-                if (x === xTx) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }}
-            ctx.stroke();
-
-            // Pulsos debiles al aire
-            for (let i = 0; i < 4; i++) {{
-                const prog = ((t * 18 + i * 95) % (xRx - xAnt));
-                const px = xAnt + prog;
-                const alpha = (1 - prog / (xRx - xAnt)) * (1 - gamma*gamma);
-                ctx.strokeStyle = `rgba(248, 113, 113, ${{alpha}})`;
-                ctx.beginPath(); ctx.arc(px, y1, 10, -0.6, 0.6); ctx.stroke();
-            }}
-
-            // --- FILA 2: CON TRANSFORMADOR LAMBDA/4 (FLUJO OPTIMO 100%) ---
-            ctx.fillStyle = '#34d399'; ctx.font = 'bold 11px Segoe UI';
-            ctx.fillText('2. CON TRANSFORMADOR λ/4 (ROE = 1.00 → 100% Transmisión Óptima)', 12, 88);
-
-            // Cable coaxial 2 + tramo verde lambda/4
-            ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 10;
-            ctx.beginPath(); ctx.moveTo(xTx, y2); ctx.lineTo(xAnt - 28, y2); ctx.stroke();
-            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 12;
-            ctx.beginPath(); ctx.moveTo(xAnt - 28, y2); ctx.lineTo(xAnt, y2); ctx.stroke();
-
-            // Onda viajera pura sin rebote
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            for (let x = xTx; x <= xAnt; x += 3) {{
-                const y = y2 + Math.sin(0.08 * x - t) * 11;
-                if (x === xTx) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }}
-            ctx.stroke();
-
-            // Pulsos RF potentes viajando de Tx a Rx
-            for (let i = 0; i < 5; i++) {{
-                const prog = ((t * 22 + i * 85) % (xRx - xAnt));
-                const px = xAnt + prog;
-                const alpha = 1 - (prog / (xRx - xAnt)) * 0.65;
-                ctx.strokeStyle = `rgba(52, 211, 153, ${{alpha}})`;
-                ctx.lineWidth = 2.5;
-                ctx.beginPath(); ctx.arc(px, y2, 13, -0.65, 0.65); ctx.stroke();
-            }}
-
-            // Nodos Tx, Antena y Rx
-            [y1, y2].forEach(y => {{
-                ctx.fillStyle = '#38bdf8'; ctx.fillRect(xTx - 22, y - 10, 24, 20);
-                ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(xAnt, y, 6, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#38bdf8'; ctx.fillRect(xRx, y - 10, 24, 20);
-            }});
-
-            t += 0.12;
-            requestAnimationFrame(draw);
-        }}
-        draw();
-    </script>
-    </body>
-    </html>
-    """, height=195)
-
-
-    c3d_1, c3d_2 = st.columns(2)
-
-    with c3d_1:
-        st.subheader("1. Ensamble 3D Coaxial + Transformador λ/4")
-        theta = np.linspace(0, 2 * np.pi, 50)
-
-        def crear_cilindro_x(x_ini, x_fin, radio, color, nombre, opacidad=0.6):
-            x_v = np.linspace(x_ini, x_fin, 20)
-            TH, XG = np.meshgrid(theta, x_v)
-            return go.Surface(x=XG, y=radio * np.cos(TH), z=radio * np.sin(TH),
-                              colorscale=[[0, color], [1, color]], showscale=False, opacity=opacidad, name=nombre)
-
-        def crear_anillo_x(x_pos, radio, color, nombre):
-            return go.Scatter3d(
-                x=np.full_like(theta, x_pos), y=radio * np.cos(theta), z=radio * np.sin(theta),
-                mode="lines", line=dict(color=color, width=5), showlegend=False, name=nombre
-            )
-
-        fig_coax_3d = go.Figure()
-        # Nucleo central de cobre macizo
-        fig_coax_3d.add_trace(crear_cilindro_x(0, 12.5, 0.24, "#f59e0b", "Conductor Central Cobre", 1.0))
-        # Tramo 1: Cable Coaxial Z0
-        fig_coax_3d.add_trace(crear_cilindro_x(0, 6.8, 1.0, "#0284c7", f"Coaxial Z₀ = {Z0:.2f} Ω", 0.35))
-        fig_coax_3d.add_trace(crear_anillo_x(0, 1.0, "#38bdf8", "Borde Coaxial"))
-        fig_coax_3d.add_trace(crear_anillo_x(6.8, 1.0, "#38bdf8", "Acople 1"))
-        # Tramo 2: Transformador lambda/4 Z1
-        fig_coax_3d.add_trace(crear_cilindro_x(6.8, 9.8, 0.74, "#10b981", f"Adaptador λ/4 Z₁ = {Z1:.2f} Ω", 0.55))
-        fig_coax_3d.add_trace(crear_anillo_x(9.8, 0.74, "#34d399", "Acople 2"))
-        # Tramo 3: Conector Antena ZL
-        fig_coax_3d.add_trace(crear_cilindro_x(9.8, 12.5, 0.50, "#ef4444", f"Antena ZL = {z_ant:.0f} Ω", 0.70))
-        fig_coax_3d.add_trace(crear_anillo_x(12.5, 0.50, "#f87171", "Borde Antena"))
-
-        # Etiquetas 3D ancladas sobre cada seccion
-        fig_coax_3d.add_trace(go.Scatter3d(
-            x=[3.4, 8.3, 11.2], y=[0, 0, 0], z=[1.35, 1.15, 0.95],
-            mode="text",
-            text=[f"Coaxial Z₀={Z0:.1f}Ω", f"Tramo λ/4: Z₁={Z1:.1f}Ω", f"Antena ZL={z_ant:.0f}Ω"],
-            textfont=dict(size=12, color="#ffffff", family="Segoe UI"),
-            showlegend=False
-        ))
-
-        fig_coax_3d.update_layout(
-            scene=dict(
-                xaxis=dict(visible=False), yaxis=dict(visible=False), zaxis=dict(visible=False),
-                camera=dict(eye=dict(x=0.85, y=-1.95, z=0.65)),
-                bgcolor="#090f20"
-            ),
-            paper_bgcolor="#090f20",
-            margin=dict(l=0, r=0, t=10, b=0),
-            height=410
-        )
-        st.plotly_chart(fig_coax_3d, width="stretch")
-        st.markdown(f"""<div class="explica-box">
-        <b>💡 ¿Qué vemos aquí?</b> La señal viaja por el núcleo de cobre dentro del cable azul (<b>{Z0:.2f} Ω</b>). Para evitar que rebote al llegar a la antena roja (<b>{z_ant:.0f} Ω</b>, ROE = {roe_sin:.2f}), se intercala el tramo verde de cuarto de onda (<b>{l_adapt_m*100:.2f} cm</b>, <b>{Z1:.2f} Ω</b>), logrando una adaptación perfecta (ROE = 1.00).
-        </div>""", unsafe_allow_html=True)
-
-    with c3d_2:
-        st.subheader("2. Propagación 3D Elipsoide de Fresnel sobre Terreno")
-        fig_rf_3d = go.Figure()
-
-        # Terreno 3D con malla suave
-        xg = np.linspace(0, dist_km, 55)
-        yg = np.linspace(-0.08, 0.08, 25)
-        XG, YG = np.meshgrid(xg, yg)
-        ZG_terreno = h_obs * np.exp(-((XG - d1_km) ** 2) / (2 * (0.16 * dist_km) ** 2)) * np.exp(-(YG ** 2) / 0.004)
-        fig_rf_3d.add_trace(go.Surface(
-            x=XG, y=YG, z=ZG_terreno,
-            colorscale=[[0, "#0f172a"], [0.5, "#1e3a8a"], [1, "#38bdf8"]],
-            showscale=False, opacity=0.85, name="Perfil Topográfico"
-        ))
-
-        # Torres Tx y Rx con platos parabolicos en la cima
-        fig_rf_3d.add_trace(go.Scatter3d(
-            x=[0, 0], y=[0, 0], z=[0, h_torre], mode="lines+markers",
-            line=dict(color="#38bdf8", width=9), marker=dict(size=7, color="#7dd3fc"), name="Torre Tx (UNHEVAL)"
-        ))
-        fig_rf_3d.add_trace(go.Scatter3d(
-            x=[dist_km, dist_km], y=[0, 0], z=[0, h_torre], mode="lines+markers",
-            line=dict(color="#38bdf8", width=9), marker=dict(size=7, color="#7dd3fc"), name="Torre Rx (Sede Remota)"
-        ))
-
-        # Linea de vista directa (LoS)
-        fig_rf_3d.add_trace(go.Scatter3d(
-            x=[0, dist_km], y=[0, 0], z=[h_torre, h_torre], mode="lines",
-            line=dict(color="#fbbf24", width=4, dash="dash"), name="Línea de Vista (LoS)"
-        ))
-
-        # Elipsoide 3D de la Primera Zona de Fresnel
-        u = np.linspace(0.01, dist_km - 0.01, 55)
-        v_ang = np.linspace(0, 2 * np.pi, 36)
-        U, V = np.meshgrid(u, v_ang)
-        R_f = CONST_FRESNEL * np.sqrt((U * (dist_km - U)) / (f_ghz * dist_km))
-        col_fresnel = "#10b981" if fresnel_ok else "#ef4444"
-        fig_rf_3d.add_trace(go.Surface(
-            x=U, y=(R_f / 1000.0) * 4.5 * np.cos(V), z=h_torre + R_f * np.sin(V),
-            colorscale=[[0, col_fresnel], [1, col_fresnel]],
-            showscale=False, opacity=0.30, name="1ra Zona de Fresnel"
-        ))
-
-        # Etiquetas 3D claras en el espacio
-        fig_rf_3d.add_trace(go.Scatter3d(
-            x=[0, d1_km, dist_km], y=[0, 0, 0], z=[h_torre + 2.5, h_obs + 2.2, h_torre + 2.5],
-            mode="text",
-            text=[f"Tx ({h_torre:.0f}m)", f"Obstáculo ({h_obs:.0f}m)", f"Rx ({h_torre:.0f}m)"],
-            textfont=dict(size=11, color="#ffffff"),
-            showlegend=False
-        ))
-
-        fig_rf_3d.update_layout(
-            scene=dict(
-                xaxis=dict(title="Distancia (km)", color="#94a3b8", gridcolor="#1e293b", showbackground=False),
-                yaxis=dict(visible=False),
-                zaxis=dict(title="Altura (m)", color="#94a3b8", gridcolor="#1e293b", showbackground=False),
-                camera=dict(eye=dict(x=0.15, y=-2.05, z=0.45)),
-                bgcolor="#090f20"
-            ),
-            paper_bgcolor="#090f20",
-            font=dict(color="#ffffff"),
-            legend=dict(orientation="h", yanchor="bottom", y=0.92, xanchor="center", x=0.5,
-                        bgcolor="rgba(15, 23, 42, 0.7)", font=dict(color="#ffffff", size=11)),
-            margin=dict(l=0, r=0, t=10, b=0),
-            height=410
-        )
-        st.plotly_chart(fig_rf_3d, width="stretch")
-        st.markdown(f"""<div class="explica-box">
-        <b>💡 ¿Qué vemos aquí?</b> El haz elíptico representa la <b>Primera Zona de Fresnel (radio {r1_obs:.2f} m)</b> entre las dos torres de <b>{h_torre:.0f} m</b>. Como el obstáculo central mide <b>{h_obs:.0f} m</b>, quedan <b>{altura_libre:.2f} m libres</b> (superando el despeje mínimo de {desp_60:.2f} m) y el túnel permanece verde.
-        </div>""", unsafe_allow_html=True)
+    render_simulador_ondas_futurista(Z0, z_ant, mod_g_sin, roe_sin, f_ghz, er, dist_km, g_ant, pr_dbm, margen)
+    render_escenas_3d_futuristas(Z0, Z1, z_ant, roe_sin, l_adapt_m * 100, dist_km, h_torre, h_obs, r1_obs, desp_60, altura_libre, fresnel_ok)
+    render_analizador_espectro(f_ghz, pr_efectivo, margen_efectivo, aten_lluvia)
 
 
 
@@ -1114,82 +891,7 @@ with tab2:
 # TAB 3: GRAFICAS DE OPTIMIZACION PARAMETRICA (4 GRAFICAS COMPLETAS)
 # ------------------------------------------------------------------------------
 with tab3:
-    st.markdown("### 📊 Análisis Gráfico y Optimización Paramétrica")
-    st.caption("Curvas de comportamiento electromagnético interactivas. Pase el cursor sobre cualquier punto para inspeccionar valores exactos.")
-
-    estilo_graf = dict(
-        paper_bgcolor="#0f172a",
-        plot_bgcolor="#162035",
-        font=dict(color="#f8fafc", size=12),
-        height=410,
-        margin=dict(l=55, r=25, t=65, b=50),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, bgcolor="rgba(15,23,42,0.7)")
-    )
-
-    g1, g2 = st.columns(2)
-    with g1:
-        zl_vals = np.linspace(20, 250, 250)
-        roe_arr = [(1 + abs((z - Z0) / (z + Z0))) / (1 - abs((z - Z0) / (z + Z0))) for z in zl_vals]
-        fig1 = go.Figure()
-        fig1.add_trace(go.Scatter(x=zl_vals, y=roe_arr, mode="lines", name="Conexión Directa", line=dict(color="#f87171", width=3.5)))
-        fig1.add_hline(y=2.0, line_dash="dash", line_color="#fbbf24", annotation_text="Límite RF (ROE = 2.0)", annotation_position="top left")
-        fig1.add_trace(go.Scatter(x=[z_ant], y=[roe_sin], mode="markers", name=f"Sin adapt. ({roe_sin:.2f})", marker=dict(color="#ef4444", size=13, line=dict(color="white", width=1.5))))
-        fig1.add_trace(go.Scatter(x=[z_ant], y=[1.0], mode="markers", name="Con λ/4 (1.00)", marker=dict(color="#10b981", size=15, symbol="diamond", line=dict(color="white", width=1.5))))
-        fig1.update_layout(title="1. Optimización de ROE en Línea Coaxial", xaxis_title="Impedancia de Antena ZL (Ω)", yaxis_title="ROE (VSWR)", **estilo_graf)
-        fig1.update_xaxes(gridcolor="#293855", zerolinecolor="#334155")
-        fig1.update_yaxes(gridcolor="#293855", zerolinecolor="#334155")
-        st.plotly_chart(fig1, width="stretch")
-        st.markdown(f"""<div class="explica-box"><b>🔍 Lectura:</b> El punto rojo muestra el fallo por desadaptación (ROE = <b>{roe_sin:.2f}</b> en {z_ant:.0f} Ω). El rombo verde demuestra cómo el tramo λ/4 reduce la ROE al ideal <b>1.00</b>.</div>""", unsafe_allow_html=True)
-
-    with g2:
-        f_sweep = np.linspace(f_ghz * 0.5, f_ghz * 1.5, 250)
-        roe_f = []
-        for f_op in f_sweep:
-            lam_op = v_fase / (f_op * 1e9)
-            bl = (2.0 * math.pi / lam_op) * l_adapt_m
-            z_in = Z1 * (z_ant + 1j * Z1 * math.tan(bl)) / (Z1 + 1j * z_ant * math.tan(bl))
-            g_op = abs((z_in - Z0) / (z_in + Z0))
-            roe_f.append((1 + g_op) / (1 - g_op))
-        fig2 = go.Figure()
-        fig2.add_trace(go.Scatter(x=f_sweep, y=roe_f, mode="lines", name="Respuesta λ/4", line=dict(color="#38bdf8", width=3.5)))
-        fig2.add_hline(y=2.0, line_dash="dash", line_color="#fbbf24", annotation_text="Límite ROE = 2.0", annotation_position="top left")
-        fig2.add_vline(x=f_ghz, line_dash="dot", line_color="#34d399", annotation_text=f"Diseño ({f_ghz} GHz)")
-        fig2.update_layout(title="2. Ancho de Banda del Adaptador λ/4", xaxis_title="Frecuencia de Operación (GHz)", yaxis_title="ROE de Entrada", **estilo_graf)
-        fig2.update_xaxes(gridcolor="#293855", zerolinecolor="#334155")
-        fig2.update_yaxes(gridcolor="#293855", zerolinecolor="#334155")
-        st.plotly_chart(fig2, width="stretch")
-        st.markdown(f"""<div class="explica-box"><b>🔍 Lectura:</b> El acoplador alcanza acoplamiento perfecto (ROE = 1.00) exactamente a <b>{f_ghz} GHz</b> y mantiene ROE ≤ 2.0 en un amplio rango de frecuencias alrededor de la portadora.</div>""", unsafe_allow_html=True)
-
-    g3, g4 = st.columns(2)
-    with g3:
-        g_sweep = np.linspace(2, 26, 120)
-        margenes = [(pt_dbm + 2 * g - lc_db - fspl) - s_rx for g in g_sweep]
-        fig3 = go.Figure()
-        fig3.add_trace(go.Scatter(x=g_sweep, y=margenes, mode="lines", name="Margen Enlace (dB)", line=dict(color="#a78bfa", width=3.5)))
-        fig3.add_hline(y=10.0, line_dash="dash", line_color="#fbbf24", annotation_text="Mínimo Requerido (10 dB)", annotation_position="bottom right")
-        fig3.add_trace(go.Scatter(x=[g_ant], y=[margen], mode="markers", name=f"Óptimo ({g_ant} dBi → {margen:.2f} dB)", marker=dict(color="#10b981", size=15, symbol="diamond", line=dict(color="white", width=1.5))))
-        fig3.update_layout(title="3. Optimización de Ganancia de Antenas (Friis)", xaxis_title="Ganancia Gt = Gr (dBi)", yaxis_title="Margen del Enlace (dB)", **estilo_graf)
-        fig3.update_xaxes(gridcolor="#293855", zerolinecolor="#334155")
-        fig3.update_yaxes(gridcolor="#293855", zerolinecolor="#334155")
-        st.plotly_chart(fig3, width="stretch")
-        st.markdown(f"""<div class="explica-box"><b>🔍 Lectura:</b> Antenas menores a 11.6 dBi quedan por debajo de la línea amarilla (10 dB). La antena elegida de <b>{g_ant} dBi</b> logra un margen robusto de <b>{margen:.2f} dB</b> sin sobrecosto.</div>""", unsafe_allow_html=True)
-
-    with g4:
-        x_km = np.linspace(0.001, dist_km - 0.001, 180)
-        r1_p = [CONST_FRESNEL * math.sqrt((x * (dist_km - x)) / (f_ghz * dist_km)) for x in x_km]
-        r60_p = [0.60 * r for r in r1_p]
-        fig4 = go.Figure()
-        fig4.add_trace(go.Scatter(x=x_km, y=[h_torre + r for r in r1_p], mode="lines", name="100% Fresnel (r₁)", line=dict(color="#38bdf8", width=2.5)))
-        fig4.add_trace(go.Scatter(x=x_km, y=[h_torre - r for r in r1_p], mode="lines", showlegend=False, line=dict(color="#38bdf8", width=2.5)))
-        fig4.add_trace(go.Scatter(x=np.concatenate([x_km, x_km[::-1]]), y=np.concatenate([[h_torre + r for r in r60_p], [h_torre - r for r in r60_p[::-1]]]),
-                                  fill="toself", fillcolor="rgba(16, 185, 129, 0.28)", line=dict(color="rgba(0,0,0,0)"), name="Despeje 60%"))
-        fig4.add_trace(go.Scatter(x=[d1_km, d1_km], y=[0, h_obs], mode="lines+markers", name=f"Obstáculo ({h_obs} m)", line=dict(color="#ef4444", width=6), marker=dict(size=9)))
-        fig4.add_hline(y=h_torre, line_dash="dashdot", line_color="#fbbf24", annotation_text="Línea de vista (LoS)", annotation_position="top left")
-        fig4.update_layout(title=f"4. Perfil 2D de Elevación y Fresnel (r₁ = {r1_obs:.2f} m)", xaxis_title="Distancia del Enlace (km)", yaxis_title="Altura sobre el suelo (m)", **estilo_graf)
-        fig4.update_xaxes(gridcolor="#293855", zerolinecolor="#334155")
-        fig4.update_yaxes(gridcolor="#293855", zerolinecolor="#334155")
-        st.plotly_chart(fig4, width="stretch")
-        st.markdown(f"""<div class="explica-box"><b>🔍 Lectura:</b> El obstáculo rojo ({h_obs} m) queda por debajo de la franja verde del 60% de Fresnel (despeje libre de <b>{altura_libre:.2f} m</b> frente a {desp_60:.2f} m requeridos).</div>""", unsafe_allow_html=True)
+    render_graficas_animadas(Z0, z_ant, roe_sin, f_ghz, v_fase, l_adapt_m, Z1, pt_dbm, lc_db, fspl, s_rx, g_ant, margen, dist_km, d1_km, h_torre, h_obs, r1_obs, desp_60, altura_libre)
 
 
 # ------------------------------------------------------------------------------
@@ -1424,3 +1126,20 @@ with tab4:
         )
     with c_btn2:
         st.success("Métrica Global de Precisión: Error Relativo Promedio = 0.00% | RMSE = 0.0000 (Coincidencia exacta con el modelo analítico).")
+with tab5:
+    render_simulador_realidad_enlace(dist_km, f_ghz, h_torre, h_obs, r1_obs, desp_60, altura_libre, fresnel_ok, pr_efectivo, margen_efectivo, lluvia_mm, nombre_tx, nombre_rx)
+    st.divider()
+    c_m1, c_m2 = st.columns(2)
+    with c_m1:
+        render_mapa_geografico(lat_tx, lon_tx, lat_rx, lon_rx, dist_km, margen_efectivo, fresnel_ok, nombre_tx, nombre_rx)
+    with c_m2:
+        render_carta_smith(Z0, z_ant, Z1)
+
+with tab6:
+    datos_resumen = {
+        "Z0": Z0, "roe_sin": roe_sin, "Z1": Z1, "l_cm": l_adapt_m * 100,
+        "dist_km": dist_km, "f_ghz": f_ghz, "fspl": fspl, "pr_dbm": pr_dbm,
+        "e0_mv": e0_rx * 1e3, "margen": margen, "r1": r1_obs, "libre": altura_libre,
+        "g_ant": g_ant, "z_ant": z_ant, "fresnel_ok": fresnel_ok
+    }
+    render_laboratorio_interactivo(datos_resumen)
